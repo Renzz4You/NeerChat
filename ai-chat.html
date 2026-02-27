@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeerChat AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #0d0d12;
+            --bg-secondary: #16161d;
+            --bg-card: #1e1e28;
+            --bg-input: #252532;
+            --purple: #8b5cf6;
+            --purple-dark: #6d28d9;
+            --purple-light: #a78bfa;
+            --text-primary: #f0f0f5;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --border: #2d2d3a;
+            --user-bg: #7c3aed;
+            --ai-bg: #1e1e28;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+
+        /* === MAIN APP === */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            max-width: 100%;
+        }
+
+        /* === HEADER === */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            min-height: 56px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            color: var(--text-primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-btn:active {
+            background: var(--bg-card);
+        }
+
+        .menu-btn svg {
+            width: 24px;
+            height: 24px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .new-chat-btn {
+            background: var(--purple);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .new-chat-btn:active {
+            background: var(--purple-dark);
+            transform: scale(0.98);
+        }
+
+        .new-chat-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        /* === SIDEBAR === */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 99;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            max-width: 85vw;
+            height: 100%;
+            background: var(--bg-secondary);
+            z-index: 100;
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            padding: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            border-radius: 8px;
+        }
+
+        .close-sidebar:active {
+            background: var(--bg-card);
+        }
+
+        .close-sidebar svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .chat-item {
+            padding: 12px 14px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .chat-item:active {
+            background: var(--bg-input);
+        }
+
+        .chat-item.active {
+            background: var(--purple);
+        }
+
+        .chat-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-item-title {
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item-time {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .chat-item.active .chat-item-time {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .chat-item-delete {
+            background: none;
+            border: none;
+            padding: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            border-radius: 6px;
+            flex-shrink: 0;
+            opacity: 0;
+        }
+
+        .chat-item:hover .chat-item-delete,
+        .chat-item:active .chat-item-delete {
+            opacity: 1;
+        }
+
+        .chat-item-delete svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .chat-item-delete:active {
+            color: var(--error);
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-history svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--text-muted);
+            stroke-width: 1.5;
+            fill: none;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .empty-history p {
+            font-size: 14px;
+        }
+
+        /* === MODEL SELECTOR === */
+        .model-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .model-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .model-select {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .model-select:focus {
+            border-color: var(--purple);
+        }
+
+        .model-select option {
+            background: var(--bg-primary);
+            padding: 8px;
+        }
+
+        .model-select optgroup {
+            background: var(--bg-secondary);
+            color: var(--purple-light);
+            font-weight: 600;
+            padding: 4px;
+        }
+
+        /* === CHAT MESSAGES === */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .messages {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Welcome */
+        .welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .welcome-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .welcome-icon svg {
+            width: 36px;
+            height: 36px;
+            fill: white;
+        }
+
+        .welcome h2 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 300px;
+            line-height: 1.5;
+        }
+
+        .quick-actions {
+            display: grid;
+            gap: 10px;
+            margin-top: 24px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .quick-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .quick-btn:active {
+            background: var(--bg-input);
+            border-color: var(--purple);
+        }
+
+        .quick-btn-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .quick-btn-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Messages */
+        .msg {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .msg.user {
+            flex-direction: row-reverse;
+        }
+
+        .msg-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .msg.user .msg-avatar {
+            background: var(--user-bg);
+        }
+
+        .msg.ai .msg-avatar {
+            background: var(--purple);
+        }
+
+        .msg-avatar svg {
+            width: 18px;
+            height: 18px;
+            fill: white;
+        }
+
+        .msg-body {
+            max-width: 80%;
+        }
+
+        .msg.user .msg-body {
+            max-width: 75%;
+        }
+
+        .msg-bubble {
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .msg.user .msg-bubble {
+            background: var(--user-bg);
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg.ai .msg-bubble {
+            background: var(--ai-bg);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-time {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+
+        .msg.user .msg-time {
+            text-align: right;
+        }
+
+        /* Typing */
+        .typing {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: var(--ai-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--purple);
+            border-radius: 50%;
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .typing-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Code blocks */
+        .msg-bubble pre {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px 12px;
+            overflow-x: auto;
+            margin: 8px 0;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+        }
+
+        .msg-bubble code {
+            background: rgba(0,0,0,0.2);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+        }
+
+        .msg-bubble pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        /* === INPUT AREA === */
+        .input-area {
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+
+        .input-box {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--purple);
+        }
+
+        .input-box textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            min-height: 24px;
+            max-height: 100px;
+            padding: 4px;
+        }
+
+        .input-box textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--purple);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+
+        .send-btn:active:not(:disabled) {
+            background: var(--purple-dark);
+            transform: scale(0.95);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            stroke: white;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .input-hint {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-btn" id="menuBtn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <h1 class="header-title">NeerChat</h1>
+            </div>
+            <button class="new-chat-btn" id="newChatBtn">
+                <svg viewBox="0 0 24 24">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Baru</span>
+            </button>
+        </header>
+
+        <!-- Model Selector -->
+        <div class="model-bar">
+            <span class="model-label">Model:</span>
+            <select class="model-select" id="modelSelect">
+                <optgroup label="🦙 Llama (Meta)">
+                    <option value="llama-3.3-70b-versatile" selected>Llama 3.3 70B Versatile ⭐</option>
+                    <option value="llama-3.3-70b-specdec">Llama 3.3 70B SpecDec</option>
+                    <option value="llama-3.2-90b-vision-preview">Llama 3.2 90B Vision</option>
+                    <option value="llama-3.2-11b-vision-preview">Llama 3.2 11B Vision</option>
+                    <option value="llama-3.1-405b-reasoning">Llama 3.1 405B Reasoning</option>
+                    <option value="llama-3.1-70b-versatile">Llama 3.1 70B Versatile</option>
+                    <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant</option>
+                    <option value="llama3-70b-8192">Llama 3 70B</option>
+                    <option value="llama3-8b-8192">Llama 3 8B</option>
+                </optgroup>
+                <optgroup label="🔮 Mistral">
+                    <option value="mistral-saba-24b">Mistral Saba 24B</option>
+                    <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+                    <option value="mixtral-8x22b-instruct">Mixtral 8x22B Instruct</option>
+                    <option value="mistral-large-2411">Mistral Large (Latest)</option>
+                    <option value="mistral-small-24b-instruct-2501">Mistral Small 24B</option>
+                </optgroup>
+                <optgroup label="💎 Gemma (Google)">
+                    <option value="gemma2-9b-it">Gemma 2 9B</option>
+                    <option value="gemma-7b-it">Gemma 7B</option>
+                </optgroup>
+                <optgroup label="🧠 DeepSeek">
+                    <option value="deepseek-r1-distill-llama-70b">DeepSeek R1 Llama 70B ⭐</option>
+                    <option value="deepseek-r1-distill-qwen-32b">DeepSeek R1 Qwen 32B</option>
+                </optgroup>
+                <optgroup label="🌟 Qwen (Alibaba)">
+                    <option value="qwen-2.5-32b">Qwen 2.5 32B</option>
+                    <option value="qwen-2.5-coder-32b">Qwen 2.5 Coder 32B</option>
+                    <option value="qwen-qwq-32b">Qwen QwQ 32B (Reasoning)</option>
+                </optgroup>
+                <optgroup label="⚡ Other Models">
+                    <option value="llama-guard-3-8b">Llama Guard 3 8B (Safety)</option>
+                    <option value="llama3-70b-8192">Llama 3 70B (Legacy)</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="chat-container" id="chatContainer">
+            <div class="messages" id="messages"></div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="input-box">
+                <textarea id="inputText" placeholder="Ketik pesan..." rows="1"></textarea>
+                <button class="send-btn" id="sendBtn">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <p class="input-hint">Enter untuk kirim • Shift+Enter untuk baris baru</p>
+        </div>
+    </div>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2 class="sidebar-title">Riwayat Chat</h2>
+            <button class="close-sidebar" id="closeSidebar">
+                <svg viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="sidebar-content" id="sidebarContent"></div>
+    </aside>
+
+    <script>
+        // ===== CONFIG =====
+        const CONFIG = {
+            apiUrl: 'https://api.groq.com/openai/v1/chat/completions',
+            apiKey: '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', // Ganti dengan API key Groq Anda
+            storageKey: 'neerchat_data',
+            maxHistory: 30
+        };
+
+        // ===== STATE =====
+        const state = {
+            chats: {},
+            currentId: null,
+            isLoading: false
+        };
+
+        // ===== DOM =====
+        const $ = id => document.getElementById(id);
+        const dom = {
+            menuBtn: $('menuBtn'),
+            sidebar: $('sidebar'),
+            sidebarOverlay: $('sidebarOverlay'),
+            closeSidebar: $('closeSidebar'),
+            sidebarContent: $('sidebarContent'),
+            newChatBtn: $('newChatBtn'),
+            modelSelect: $('modelSelect'),
+            chatContainer: $('chatContainer'),
+            messages: $('messages'),
+            inputText: $('inputText'),
+            sendBtn: $('sendBtn')
+        };
+
+        // ===== UTILS =====
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+        
+        const timeAgo = (ts) => {
+            const diff = Date.now() - ts;
+            if (diff < 60000) return 'Baru saja';
+            if (diff < 3600000) return Math.floor(diff/60000) + ' menit lalu';
+            if (diff < 86400000) return Math.floor(diff/3600000) + ' jam lalu';
+            if (diff < 604800000) return Math.floor(diff/86400000) + ' hari lalu';
+            return new Date(ts).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+        };
+
+        const escape = (text) => {
+            const el = document.createElement('div');
+            el.textContent = text;
+            return el.innerHTML;
+        };
+
+        const formatMsg = (text) => {
+            let html = escape(text);
+            // Code blocks
+            html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            // Inline code
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            // Line breaks
+            html = html.replace(/\n/g, '<br>');
+            return html;
+        };
+
+        // ===== STORAGE =====
+        const save = () => {
+            try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(state.chats)); }
+            catch(e) { console.error('Save error:', e); }
+        };
+
+        const load = () => {
+            try {
+                const data = localStorage.getItem(CONFIG.storageKey);
+                if (data) state.chats = JSON.parse(data);
+            } catch(e) { console.error('Load error:', e); }
+        };
+
+        // ===== SIDEBAR =====
+        const toggleSidebar = (show) => {
+            const open = show ?? !dom.sidebar.classList.contains('active');
+            dom.sidebar.classList.toggle('active', open);
+            dom.sidebarOverlay.classList.toggle('active', open);
+        };
+
+        const renderSidebar = () => {
+            const ids = Object.keys(state.chats).sort((a,b) => 
+                (state.chats[b].updated||0) - (state.chats[a].updated||0)
+            ).slice(0, CONFIG.maxHistory);
+
+            if (ids.length === 0) {
+                dom.sidebarContent.innerHTML = `
+                    <div class="empty-history">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <p>Belum ada riwayat</p>
+                    </div>`;
+                return;
+            }
+
+            dom.sidebarContent.innerHTML = ids.map(id => {
+                const c = state.chats[id];
+                const title = c.messages[0]?.content.slice(0, 35) || 'Chat kosong';
+                return `
+                    <div class="chat-item ${id === state.currentId ? 'active' : ''}" data-id="${id}">
+                        <div class="chat-item-info">
+                            <div class="chat-item-title">${escape(title)}${title.length >= 35 ? '...' : ''}</div>
+                            <div class="chat-item-time">${timeAgo(c.updated||c.created)}</div>
+                        </div>
+                        <button class="chat-item-delete" data-delete="${id}">
+                            <svg viewBox="0 0 24 24">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>`;
+            }).join('');
+
+            // Click handlers
+            dom.sidebarContent.querySelectorAll('.chat-item').forEach(el => {
+                el.onclick = (e) => {
+                    if (e.target.closest('.chat-item-delete')) return;
+                    loadChat(el.dataset.id);
+                    toggleSidebar(false);
+                };
+            });
+
+            dom.sidebarContent.querySelectorAll('.chat-item-delete').forEach(btn => {
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteChat(btn.dataset.delete);
+                };
+            });
+        };
+
+        // ===== CHAT =====
+        const newChat = () => {
+            const id = uid();
+            state.chats[id] = {
+                id,
+                messages: [],
+                model: dom.modelSelect.value,
+                created: Date.now(),
+                updated: Date.now()
+            };
+            state.currentId = id;
+            save();
+            renderSidebar();
+            renderWelcome();
+            toggleSidebar(false);
+            dom.inputText.focus();
+        };
+
+        const loadChat = (id) => {
+            if (!state.chats[id]) return;
+            state.currentId = id;
+            const c = state.chats[id];
+            if (c.model) dom.modelSelect.value = c.model;
+            renderMessages(c.messages);
+            renderSidebar();
+        };
+
+        const deleteChat = (id) => {
+            if (!confirm('Hapus chat ini?')) return;
+            delete state.chats[id];
+            if (state.currentId === id) {
+                state.currentId = null;
+                renderWelcome();
+            }
+            save();
+            renderSidebar();
+        };
+
+        const renderWelcome = () => {
+            dom.messages.innerHTML = `
+                <div class="welcome">
+                    <div class="welcome-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <h2>NeerChat AI</h2>
+                    <p>Asisten AI cerdas siap membantu Anda</p>
+                    <div class="quick-actions">
+                        <button class="quick-btn" data-msg="Jelaskan cara kerja AI dan machine learning">
+                            <div class="quick-btn-title">🤖 Apa itu AI?</div>
+                            <div class="quick-btn-desc">Pelajari dasar-dasar kecerdasan buatan</div>
+                        </button>
+                        <button class="quick-btn" data-msg="Bantu saya menulis kode Python untuk">
+                            <div class="quick-btn-title">💻 Bantu Coding</div>
+                            <div class="quick-btn-desc">Bantuan pemrograman dan debugging</div>
+                        </button>
+                        <button class="quick-btn" data-msg="Jelaskan topik ini dengan bahasa yang mudah dipahami:">
+                            <div class="quick-btn-title">📚 Jelaskan Topik</div>
+                            <div class="quick-btn-desc">Penjelasan sederhana untuk topik kompleks</div>
+                        </button>
+                    </div>
+                </div>`;
+
+            dom.messages.querySelectorAll('.quick-btn').forEach(btn => {
+                btn.onclick = () => {
+                    dom.inputText.value = btn.dataset.msg + ' ';
+                    dom.inputText.focus();
+                };
+            });
+        };
+
+        const renderMessages = (msgs) => {
+            if (!msgs?.length) return renderWelcome();
+
+            dom.messages.innerHTML = msgs.map(m => `
+                <div class="msg ${m.role === 'user' ? 'user' : 'ai'}">
+                    <div class="msg-avatar">
+                        ${m.role === 'user' 
+                            ? '<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+                            : '<svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>'}
+                    </div>
+                    <div class="msg-body">
+                        <div class="msg-bubble">${formatMsg(m.content)}</div>
+                        <div class="msg-time">${timeAgo(m.time)}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            scrollToBottom();
+        };
+
+        const addMsg = (role, content) => {
+            if (!state.currentId) newChat();
+            state.chats[state.currentId].messages.push({
+                role,
+                content,
+                time: Date.now()
+            });
+            state.chats[state.currentId].updated = Date.now();
+            state.chats[state.currentId].model = dom.modelSelect.value;
+            save();
+            renderMessages(state.chats[state.currentId].messages);
+            renderSidebar();
+        };
+
+        const showTyping = () => {
+            dom.messages.insertAdjacentHTML('beforeend', `
+                <div class="msg ai" id="typing">
+                    <div class="msg-avatar">
+                        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div class="msg-body">
+                        <div class="typing">
+                            <div class="typing-dots">
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                                <div class="typing-dot"></div>
+                            </div>
+                            <span class="typing-text">Mengetik...</span>
+                        </div>
+                    </div>
+                </div>
+            `);
+            scrollToBottom();
+        };
+
+        const hideTyping = () => {
+            const el = $('typing');
+            if (el) el.remove();
+        };
+
+        const scrollToBottom = () => {
+            dom.chatContainer.scrollTop = dom.chatContainer.scrollHeight;
+        };
+
+        // ===== API =====
+        const sendMsg = async (text) => {
+            if (state.isLoading || !text.trim()) return;
+
+            state.isLoading = true;
+            dom.sendBtn.disabled = true;
+            addMsg('user', text.trim());
+            dom.inputText.value = '';
+            dom.inputText.style.height = 'auto';
+            showTyping();
+
+            try {
+                const chat = state.chats[state.currentId];
+                const messages = chat.messages.map(m => ({
+                    role: m.role,
+                    content: m.content
+                }));
+
+                const res = await fetch(CONFIG.apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${CONFIG.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: dom.modelSelect.value,
+                        messages,
+                        temperature: 0.7,
+                        max_tokens: 4096
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error?.message || `Error ${res.status}`);
+                }
+
+                const data = await res.json();
+                const reply = data.choices[0]?.message?.content || 'Tidak ada respons.';
+                hideTyping();
+                addMsg('assistant', reply);
+
+            } catch (err) {
+                console.error('API Error:', err);
+                hideTyping();
+                addMsg('assistant', `❌ Error: ${err.message}\n\nPastikan API key sudah benar.`);
+            } finally {
+                state.isLoading = false;
+                dom.sendBtn.disabled = false;
+                dom.inputText.focus();
+            }
+        };
+
+        // ===== EVENTS =====
+        const initEvents = () => {
+            // Sidebar
+            dom.menuBtn.onclick = () => toggleSidebar();
+            dom.closeSidebar.onclick = () => toggleSidebar(false);
+            dom.sidebarOverlay.onclick = () => toggleSidebar(false);
+
+            // New chat
+            dom.newChatBtn.onclick = newChat;
+
+            // Send
+            dom.sendBtn.onclick = () => sendMsg(dom.inputText.value);
+
+            // Input
+            dom.inputText.oninput = function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+            };
+
+            dom.inputText.onkeydown = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMsg(dom.inputText.value);
+                }
+            };
+        };
+
+        // ===== INIT =====
+        const init = () => {
+            load();
+            renderSidebar();
+            renderWelcome();
+            initEvents();
+        };
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
